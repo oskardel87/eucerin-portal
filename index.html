@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Promotoras | Consolidado de Ventas</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #1e293b; /* slate-800 */
+        }
+
+        /* Mandatory Chart Container Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 35vh;
+            max-height: 350px;
+            min-height: 250px;
+        }
+
+        .tab-active {
+            border-bottom-width: 4px;
+            border-color: #b91c1c; /* red-700 */
+            color: #b91c1c;
+            font-weight: 600;
+        }
+        
+        .tab-inactive {
+            color: #64748b; /* slate-500 */
+            border-color: transparent;
+        }
+        
+        .tab-inactive:hover {
+            color: #334155;
+            border-color: #cbd5e1;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl font-bold text-red-700 tracking-tight">Eucerin</span>
+                <span class="text-sm font-medium text-slate-500 border-l border-slate-300 pl-2 ml-2 hidden sm:block">Portal Promotoras</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- Dynamic Database Connection Badge -->
+                <div id="db-status-badge" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-yellow-100 text-yellow-800 animate-pulse">
+                    🟡 Modo Simulación (Local)
+                </div>
+                <div class="text-sm font-medium text-slate-600 bg-slate-100 px-3 py-1 rounded-full hidden sm:block">
+                    👤 Promotora Activa
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                <button onclick="switchTab('registro')" id="tab-registro" class="tab-active whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">
+                    📝 Registro de Venta
+                </button>
+                <button onclick="switchTab('consolidado')" id="tab-consolidado" class="tab-inactive whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">
+                    📊 Consolidado y KPIs
+                </button>
+                <button onclick="switchTab('configuracion')" id="tab-configuracion" class="tab-inactive whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">
+                    ⚙️ Conexión Sheets
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- ==================== VIEW 1: REGISTRO DE VENTA ==================== -->
+        <div id="view-registro" class="block">
+            <div class="max-w-2xl mx-auto">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold text-slate-800">Nueva Venta</h1>
+                    <p class="text-slate-500 mt-1">Registra las ventas realizadas en tu punto. El sistema validará el stock disponible automáticamente.</p>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                    <form id="sales-form" class="space-y-6">
+                        
+                        <!-- Alert Container -->
+                        <div id="alert-container" class="hidden rounded-md p-4 mb-4">
+                            <div class="flex">
+                                <div class="flex-shrink-0" id="alert-icon"></div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium" id="alert-message"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Punto de Venta -->
+                        <div>
+                            <label for="pos-select" class="block text-sm font-medium text-slate-700">Punto de Venta (PDV)</label>
+                            <select id="pos-select" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-slate-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md border bg-slate-50">
+                                <option value="">Selecciona un PDV...</option>
+                                <!-- Injected by JS -->
+                            </select>
+                        </div>
+
+                        <!-- Producto -->
+                        <div>
+                            <label for="product-select" class="block text-sm font-medium text-slate-700">Producto Eucerin</label>
+                            <div class="mt-1 relative">
+                                <select id="product-select" required onchange="updateStockDisplay()" class="block w-full pl-3 pr-10 py-2 text-base border-slate-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md border bg-slate-50">
+                                    <option value="">Selecciona un producto...</option>
+                                    <!-- Injected by JS -->
+                                </select>
+                            </div>
+                            <p class="mt-1 text-xs text-slate-500" id="stock-display">Stock disponible: --</p>
+                        </div>
+
+                        <!-- Cantidad -->
+                        <div>
+                            <label for="quantity-input" class="block text-sm font-medium text-slate-700">Cantidad Vendida</label>
+                            <input type="number" id="quantity-input" required min="1" class="mt-1 block w-full pl-3 pr-3 py-2 border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm bg-slate-50">
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="pt-2">
+                            <button type="submit" id="btn-submit-sale" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-700 hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors">
+                                Registrar Venta 📤
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div id="system-info-box" class="mt-8 bg-blue-50 border border-blue-100 rounded-lg p-4">
+                    <h3 class="text-sm font-semibold text-blue-800 mb-1">ℹ️ Información del Sistema</h3>
+                    <p class="text-xs text-blue-600" id="system-info-text">Este formulario simula la conexión a una base de datos central. Al procesar la venta, el inventario se descuenta y los gráficos del consolidado se actualizan en tiempo real.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 2: CONSOLIDADO ==================== -->
+        <div id="view-consolidado" class="hidden space-y-8">
+            
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-800">Consolidado de Ventas</h1>
+                    <p class="text-slate-500 mt-1">Monitoreo en tiempo real del rendimiento de ventas por producto y punto de venta.</p>
+                </div>
+                <!-- Sincronizar manual si estamos conectados a Sheets -->
+                <button onclick="syncDataFromSheets()" id="btn-sync" class="hidden mt-3 sm:mt-0 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-sm font-semibold shadow-sm transition-all">
+                    🔄 Sincronizar Datos
+                </button>
+            </div>
+
+            <!-- KPIs -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <dt class="text-sm font-medium text-slate-500 truncate">Ventas Totales ($)</dt>
+                    <dd class="mt-1 text-3xl font-semibold text-slate-900" id="kpi-revenue">$0</dd>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <dt class="text-sm font-medium text-slate-500 truncate">Unidades Vendidas</dt>
+                    <dd class="mt-1 text-3xl font-semibold text-slate-900" id="kpi-units">0</dd>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <dt class="text-sm font-medium text-slate-500 truncate">PDV con Mayor Venta</dt>
+                    <dd class="mt-1 text-xl font-semibold text-red-700 mt-2" id="kpi-top-pos">-</dd>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Chart 1: Productos -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                    <h3 class="text-base font-semibold text-slate-800 mb-4">Unidades Vendidas por Producto</h3>
+                    <div class="chart-container flex-grow">
+                        <canvas id="productChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: PDV -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                    <h3 class="text-base font-semibold text-slate-800 mb-4">Distribución por Punto de Venta</h3>
+                    <div class="chart-container flex-grow">
+                        <canvas id="posChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200">
+                    <h3 class="text-base font-semibold text-slate-800">Últimas Transacciones Registradas</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Fecha / Hora</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Punto de Venta</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Producto</th>
+                                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Cant.</th>
+                                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Total Venta</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-table-body" class="bg-white divide-y divide-slate-200 text-sm">
+                            <!-- Injected by JS -->
+                            <tr>
+                                <td colspan="5" class="px-6 py-8 text-center text-slate-500 italic">No hay ventas registradas aún.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ==================== VIEW 3: CONFIGURACIÓN ==================== -->
+        <div id="view-configuracion" class="hidden">
+            <div class="max-w-2xl mx-auto">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold text-slate-800">Configuración de Base de Datos</h1>
+                    <p class="text-slate-500 mt-1">Conecta el portal directamente con tu archivo de Google Sheets para un control permanente.</p>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+                    <div>
+                        <label for="sheets-url-input" class="block text-sm font-semibold text-slate-700">URL de la Aplicación Web (Google Apps Script)</label>
+                        <input type="url" id="sheets-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="mt-2 block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm bg-slate-50">
+                        <p class="mt-2 text-xs text-slate-500">Esta URL se obtiene al desplegar como "Aplicación web" el código del paso a paso técnico.</p>
+                    </div>
+
+                    <div class="flex space-x-3">
+                        <button onclick="saveSheetsConnection()" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold text-white bg-green-700 hover:bg-green-800 shadow-sm transition-all">
+                            💾 Guardar Conexión
+                        </button>
+                        <button onclick="clearSheetsConnection()" class="py-2.5 px-4 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all">
+                            Desconectar / Usar Simulación
+                        </button>
+                    </div>
+
+                    <div class="border-t border-slate-200 pt-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-3">📋 ¿Cómo conectar mi base de datos?</h3>
+                        <ol class="list-decimal list-inside text-xs text-slate-600 space-y-2 leading-relaxed">
+                            <li>Abre tu hoja de cálculo en Google Sheets con las pestañas <strong class="text-slate-800">Productos</strong> y <strong class="text-slate-800">Ventas</strong>.</li>
+                            <li>Ve a <strong class="text-slate-800">Extensiones</strong> > <strong class="text-slate-800">Apps Script</strong>, pega el código API provisto en la guía técnica y guárdalo.</li>
+                            <li>Haz clic en <strong class="text-slate-800">Implementar</strong> > <strong class="text-slate-800">Nueva implementación</strong>. Selecciona "Aplicación web".</li>
+                            <li>Establece el acceso para <strong class="text-red-700">"Cualquiera"</strong> y haz clic en Implementar.</li>
+                            <li>Copia la URL generada y pégala en el campo de arriba.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- 1. STATE & DATA MANAGEMENT ---
+        
+        // ⚠️ COLOCA AQUÍ TU URL DE GOOGLE APPS SCRIPT:
+        // De esta forma, las promotoras no tendrán que configurar la conexión manualmente en su celular.
+        const DEFAULT_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbx_9c4G-ONDUux5XOe-dBZdMMdyyUQQRFlh99dy2WvwOZE2tYSEL2J_PdeleUG9slTa/exec"; 
+
+        // Default Mock Database (Used in Local Simulation Mode)
+        const pointsOfSale = [
+            "Farmatodo - Zona Norte",
+            "Cruz Verde - Centro",
+            "Locatel - Calle 100",
+            "Cutis - C.C. Andino",
+            "Punto Farma - Sur"
+        ];
+
+        let products = [
+            { id: "p1", name: "Hyaluron-Filler 3x Effect Día", price: 145000, initialStock: 50 },
+            { id: "p2", name: "Sun Gel-Cream Oil Control FPS 50", price: 110000, initialStock: 30 },
+            { id: "p3", name: "pH5 Loción Hidratante", price: 85000, initialStock: 100 },
+            { id: "p4", name: "Anti-Pigment Dual Serum", price: 175000, initialStock: 25 },
+            { id: "p5", name: "DermoPure Gel Limpiador", price: 95000, initialStock: 40 }
+        ];
+
+        // Current Application State
+        let currentStock = {};
+        let transactions = [];
+        let sheetsApiUrl = ""; // Dynamic URL for Google Sheets Database
+        
+        // Chart Instances
+        let chartProduct = null;
+        let chartPOS = null;
+
+        // Initialize State
+        function initApp() {
+            // Load saved connection, fallback to hardcoded default URL
+            let savedUrl = localStorage.getItem('eucerin_sheets_url');
+            
+            if (!savedUrl && DEFAULT_SHEETS_API_URL !== "TU_URL_DE_APPS_SCRIPT_AQUI") {
+                savedUrl = DEFAULT_SHEETS_API_URL;
+            }
+
+            if (savedUrl) {
+                sheetsApiUrl = savedUrl;
+                document.getElementById('sheets-url-input').value = savedUrl;
+                setDbStatus(true);
+                syncDataFromSheets(); // Fetch real products and transactions
+            } else {
+                setDbStatus(false);
+                resetLocalData();
+            }
+        }
+
+        // Reset state to mock parameters
+        function resetLocalData() {
+            currentStock = {};
+            products.forEach(p => {
+                currentStock[p.id] = p.initialStock;
+            });
+            transactions = [];
+            populateSelects();
+            initCharts();
+            updateDashboard();
+        }
+
+        // Set Connection Banner Status
+        function setDbStatus(isConnected) {
+            const badge = document.getElementById('db-status-badge');
+            const infoText = document.getElementById('system-info-text');
+            const syncBtn = document.getElementById('btn-sync');
+
+            if (isConnected) {
+                badge.className = "text-xs font-semibold px-3 py-1.5 rounded-full bg-green-100 text-green-800";
+                badge.innerText = "🟢 Conectado a Sheets (Real)";
+                badge.classList.remove('animate-pulse');
+                infoText.innerText = "Este formulario está conectado en vivo a Google Sheets. Al enviar la venta, se guardará y validará en tu hoja de cálculo automáticamente.";
+                syncBtn.classList.remove('hidden');
+            } else {
+                badge.className = "text-xs font-semibold px-3 py-1.5 rounded-full bg-yellow-100 text-yellow-800 animate-pulse";
+                badge.innerText = "🟡 Modo Simulación (Local)";
+                infoText.innerText = "Este formulario simula la conexión a una base de datos central. Al procesar la venta, el inventario se descuenta de forma temporal y local.";
+                syncBtn.classList.add('hidden');
+            }
+        }
+
+        // --- 2. UI INTERACTION & TABS ---
+
+        function switchTab(tabId) {
+            const btnReg = document.getElementById('tab-registro');
+            const btnCons = document.getElementById('tab-consolidado');
+            const btnConf = document.getElementById('tab-configuracion');
+            
+            const viewReg = document.getElementById('view-registro');
+            const viewCons = document.getElementById('view-consolidado');
+            const viewConf = document.getElementById('view-configuracion');
+
+            // Reset classes
+            [btnReg, btnCons, btnConf].forEach(btn => btn.className = "tab-inactive whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors");
+            [viewReg, viewCons, viewConf].forEach(view => view.classList.add('hidden'));
+
+            if (tabId === 'registro') {
+                btnReg.className = "tab-active whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors";
+                viewReg.classList.remove('hidden');
+            } else if (tabId === 'consolidado') {
+                btnCons.className = "tab-active whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors";
+                viewCons.classList.remove('hidden');
+                updateDashboard();
+            } else if (tabId === 'configuracion') {
+                btnConf.className = "tab-active whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors";
+                viewConf.classList.remove('hidden');
+            }
+        }
+
+        function populateSelects() {
+            const posSelect = document.getElementById('pos-select');
+            const prodSelect = document.getElementById('product-select');
+
+            // Clear existing except placeholder
+            posSelect.innerHTML = '<option value="">Selecciona un PDV...</option>';
+            prodSelect.innerHTML = '<option value="">Selecciona un producto...</option>';
+
+            pointsOfSale.forEach(pos => {
+                const option = document.createElement('option');
+                option.value = pos;
+                option.text = pos;
+                posSelect.appendChild(option);
+            });
+
+            products.forEach(prod => {
+                const option = document.createElement('option');
+                option.value = prod.id;
+                option.text = prod.name + ` ($${prod.price.toLocaleString()})`;
+                prodSelect.appendChild(option);
+            });
+        }
+
+        function updateStockDisplay() {
+            const prodId = document.getElementById('product-select').value;
+            const display = document.getElementById('stock-display');
+            
+            if (prodId && currentStock[prodId] !== undefined) {
+                const stock = currentStock[prodId];
+                display.innerText = `Stock disponible: ${stock} unidades`;
+                display.className = stock > 5 ? "mt-1 text-xs text-green-600 font-medium" : "mt-1 text-xs text-red-600 font-bold";
+            } else {
+                display.innerText = "Stock disponible: --";
+                display.className = "mt-1 text-xs text-slate-500";
+            }
+        }
+
+        function showAlert(type, message) {
+            const container = document.getElementById('alert-container');
+            const icon = document.getElementById('alert-icon');
+            const msgEl = document.getElementById('alert-message');
+
+            container.classList.remove('hidden', 'bg-red-50', 'bg-green-50');
+            msgEl.classList.remove('text-red-800', 'text-green-800');
+
+            if (type === 'error') {
+                container.classList.add('bg-red-50');
+                msgEl.classList.add('text-red-800');
+                msgEl.innerText = message;
+                icon.innerText = "❌";
+            } else {
+                container.classList.add('bg-green-50');
+                msgEl.classList.add('text-green-800');
+                msgEl.innerText = message;
+                icon.innerText = "✅";
+            }
+            
+            // Scroll dynamically to alert
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // --- 3. GOOGLE SHEETS CORE CONNECTORS ---
+
+        function saveSheetsConnection() {
+            const urlInput = document.getElementById('sheets-url-input').value.trim();
+            if (!urlInput.startsWith("https://script.google.com/macros/s/")) {
+                alert("Por favor introduce una URL de Google Apps Script válida.");
+                return;
+            }
+
+            sheetsApiUrl = urlInput;
+            localStorage.setItem('eucerin_sheets_url', urlInput);
+            setDbStatus(true);
+            
+            showAlert('success', 'Conexión de base de datos guardada. Sincronizando inventario...');
+            syncDataFromSheets();
+        }
+
+        function clearSheetsConnection() {
+            localStorage.removeItem('eucerin_sheets_url');
+            document.getElementById('sheets-url-input').value = "";
+            sheetsApiUrl = "";
+            setDbStatus(false);
+            resetLocalData();
+            showAlert('success', 'Se ha desconectado la base de datos externa. Volviendo al modo de simulación local.');
+        }
+
+        // Fetching Database information via GET API
+        async function syncDataFromSheets() {
+            if (!sheetsApiUrl) return;
+
+            const syncBtn = document.getElementById('btn-sync');
+            const originalText = syncBtn.innerText;
+            syncBtn.innerText = "⏳ Sincronizando...";
+            syncBtn.disabled = true;
+
+            try {
+                const response = await fetch(sheetsApiUrl);
+                const data = await response.json();
+
+                if (data.success) {
+                    // Update Products list and Local stocks
+                    products = data.products;
+                    currentStock = {};
+                    products.forEach(p => {
+                        currentStock[p.id] = p.stock;
+                    });
+
+                    // Update Transactions (parse string dates to Date objects safely)
+                    transactions = data.transactions.map(t => ({
+                        ...t,
+                        date: new Date(t.date)
+                    }));
+
+                    populateSelects();
+                    updateStockDisplay();
+                    initCharts();
+                    updateDashboard();
+
+                    showAlert('success', '✅ Datos de inventario y ventas sincronizados con Google Sheets con éxito.');
+                } else {
+                    showAlert('error', 'Error al sincronizar datos: ' + data.message);
+                }
+            } catch (err) {
+                showAlert('error', 'No se pudo conectar con el servidor de Google Sheets. Verifica la URL de conexión y los permisos.');
+                console.error(err);
+            } finally {
+                syncBtn.innerText = originalText;
+                syncBtn.disabled = false;
+            }
+        }
+
+        // Form Submission Logic (Dual Mode)
+        document.getElementById('sales-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const pos = document.getElementById('pos-select').value;
+            const prodId = document.getElementById('product-select').value;
+            const qty = parseInt(document.getElementById('quantity-input').value);
+
+            // Validation
+            if (!pos || !prodId || isNaN(qty) || qty <= 0) {
+                showAlert('error', 'Por favor completa todos los campos correctamente.');
+                return;
+            }
+
+            // Local validation block (Pre-flight)
+            const availableStock = currentStock[prodId];
+            if (qty > availableStock) {
+                showAlert('error', `Stock insuficiente. Solo quedan ${availableStock} unidades.`);
+                return;
+            }
+
+            const productInfo = products.find(p => p.id === prodId);
+            const totalSale = productInfo.price * qty;
+            const timestamp = new Date();
+
+            const btnSubmit = document.getElementById('btn-submit-sale');
+            btnSubmit.innerText = "⏳ Enviando transacción...";
+            btnSubmit.disabled = true;
+
+            if (sheetsApiUrl) {
+                // REAL MODE: Send POST write Request to Google Apps Script Database
+                try {
+                    const response = await fetch(sheetsApiUrl, {
+                        method: 'POST',
+                        mode: 'no-cors', // To bypass CORS pre-flights in Google Web Apps
+                        headers: {
+                            'Content-Type': 'text/plain' // Must use text/plain for no-cors triggers
+                        },
+                        body: JSON.stringify({
+                            pos: pos,
+                            productId: prodId,
+                            qty: qty
+                        })
+                    });
+
+                    // Since 'no-cors' mode returns an opaque response, we update locally immediately
+                    // after dispatching, and fetch an active sync to ensure database parity.
+                    currentStock[prodId] -= qty;
+                    transactions.unshift({
+                        date: timestamp,
+                        pos: pos,
+                        productId: prodId,
+                        productName: productInfo.name,
+                        qty: qty,
+                        total: totalSale
+                    });
+
+                    this.reset();
+                    updateStockDisplay();
+                    showAlert('success', '¡Venta enviada! Guardada con éxito en Google Sheets centralizado.');
+                    
+                    // Run a silent background refresh to fetch absolute stocks
+                    setTimeout(syncDataFromSheets, 1500);
+
+                } catch (error) {
+                    showAlert('error', 'Error crítico de conexión al enviar venta: ' + error.toString());
+                } finally {
+                    btnSubmit.innerText = "Registrar Venta 📤";
+                    btnSubmit.disabled = false;
+                }
+            } else {
+                // SIMULATION MODE (No Google Sheets Connected)
+                currentStock[prodId] -= qty;
+
+                transactions.unshift({
+                    date: timestamp,
+                    pos: pos,
+                    productId: prodId,
+                    productName: productInfo.name,
+                    qty: qty,
+                    total: totalSale
+                });
+
+                this.reset();
+                updateStockDisplay();
+                showAlert('success', 'Venta registrada exitosamente. Base de datos local actualizada.');
+                btnSubmit.innerText = "Registrar Venta 📤";
+                btnSubmit.disabled = false;
+            }
+        });
+
+        // --- 4. DASHBOARD & DATA VISUALIZATION ---
+
+        function initCharts() {
+            // Colors matching Eucerin Brand Guidelines
+            const colorRed = 'rgba(185, 28, 28, 0.8)'; // red-700
+            const colorLightRed = 'rgba(239, 68, 68, 0.8)'; // red-500
+            const colorSlate = 'rgba(100, 116, 139, 0.8)'; // slate-500
+            const colorBlue = 'rgba(30, 64, 175, 0.8)'; // blue-800
+            const colorLightBlue = 'rgba(96, 165, 250, 0.8)'; // blue-400
+
+            // Destroy existing chart instances before rebuilding
+            if (chartProduct) chartProduct.destroy();
+            if (chartPOS) chartPOS.destroy();
+
+            // Chart 1: Bar Chart (Products)
+            const ctxProd = document.getElementById('productChart').getContext('2d');
+            chartProduct = new Chart(ctxProd, {
+                type: 'bar',
+                data: {
+                    labels: products.map(p => p.name.length > 15 ? p.name.substring(0, 15) + '...' : p.name),
+                    datasets: [{
+                        label: 'Unidades Vendidas',
+                        data: products.map(p => 0),
+                        backgroundColor: colorRed,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 } }
+                    }
+                }
+            });
+
+            // Chart 2: Doughnut Chart (Points of Sale)
+            const ctxPOS = document.getElementById('posChart').getContext('2d');
+            chartPOS = new Chart(ctxPOS, {
+                type: 'doughnut',
+                data: {
+                    labels: pointsOfSale,
+                    datasets: [{
+                        data: pointsOfSale.map(p => 0),
+                        backgroundColor: [colorRed, colorLightRed, colorSlate, colorBlue, colorLightBlue],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 12 } }
+                    }
+                }
+            });
+        }
+
+        function updateDashboard() {
+            if (!chartProduct || !chartPOS) return;
+
+            // Calculate Aggregates
+            let totalRevenue = 0;
+            let totalUnits = 0;
+            
+            let salesByProduct = {};
+            products.forEach(p => salesByProduct[p.id] = 0);
+            
+            let salesByPOS = {};
+            pointsOfSale.forEach(p => salesByPOS[p] = 0);
+
+            transactions.forEach(t => {
+                totalRevenue += t.total;
+                totalUnits += t.qty;
+                if (salesByProduct[t.productId] !== undefined) {
+                    salesByProduct[t.productId] += t.qty;
+                }
+                if (salesByPOS[t.pos] !== undefined) {
+                    salesByPOS[t.pos] += t.total; // Track revenue performance
+                }
+            });
+
+            // Find Top POS
+            let topPOS = "-";
+            let maxSales = -1;
+            for (const [pos, val] of Object.entries(salesByPOS)) {
+                if (val > maxSales && val > 0) {
+                    maxSales = val;
+                    topPOS = pos.split('-')[0].trim();
+                }
+            }
+
+            // Update KPIs in DOM
+            document.getElementById('kpi-revenue').innerText = `$${totalRevenue.toLocaleString()}`;
+            document.getElementById('kpi-units').innerText = totalUnits;
+            document.getElementById('kpi-top-pos').innerText = topPOS;
+
+            // Update Charts
+            chartProduct.data.datasets[0].data = products.map(p => salesByProduct[p.id]);
+            chartProduct.update();
+
+            chartPOS.data.datasets[0].data = pointsOfSale.map(p => salesByPOS[p]);
+            chartPOS.update();
+
+            // Update Transaction Logs Table
+            const tbody = document.getElementById('transaction-table-body');
+            tbody.innerHTML = ''; // Clear table
+
+            if (transactions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500 italic">No hay ventas registradas aún.</td></tr>`;
+            } else {
+                // Show maximum of 10 recent transactions
+                const displayTx = transactions.slice(0, 10);
+                displayTx.forEach(t => {
+                    const row = document.createElement('tr');
+                    const timeString = t.date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    const dateString = t.date.toLocaleDateString([], {day: 'numeric', month: 'short'});
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-slate-500">${dateString} ${timeString}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-slate-900 font-medium">${t.pos}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-slate-500">${t.productName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-slate-900">${t.qty}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-green-700 font-medium">$${t.total.toLocaleString()}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+        }
+
+        // Execute application boot
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
