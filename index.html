@@ -64,15 +64,15 @@
                 <div id="db-status-badge" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-yellow-100 text-yellow-800 animate-pulse">
                     🟡 Modo Simulación (Local)
                 </div>
-                <div class="text-sm font-medium text-slate-600 bg-slate-100 px-3 py-1 rounded-full hidden sm:block">
+                <div id="user-profile-badge" class="text-sm font-medium text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
                     👤 Promotora Activa
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Navigation Tabs -->
-    <div class="bg-white border-b border-slate-200">
+    <!-- Navigation Tabs (Can be completely hidden in restricted mode) -->
+    <div id="navigation-tabs-container" class="bg-white border-b border-slate-200">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <nav class="-mb-px flex space-x-8" aria-label="Tabs">
                 <button onclick="switchTab('registro')" id="tab-registro" class="tab-active whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">
@@ -94,9 +94,18 @@
         <!-- ==================== VIEW 1: REGISTRO DE VENTA ==================== -->
         <div id="view-registro" class="block">
             <div class="max-w-2xl mx-auto">
-                <div class="mb-6">
-                    <h1 class="text-2xl font-bold text-slate-800">Nueva Venta</h1>
-                    <p class="text-slate-500 mt-1">Registra las ventas realizadas en tu punto. El sistema validará el stock disponible automáticamente.</p>
+                
+                <!-- Welcome Banner with Gift Counter for Promoters -->
+                <div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm gap-4">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-800">Nueva Venta</h1>
+                        <p class="text-slate-500 mt-1">Registra la venta e inventario de obsequios entregados.</p>
+                    </div>
+                    <!-- Quick Gift Stock Widget -->
+                    <div class="bg-red-50 border border-red-100 rounded-lg px-4 py-2 text-right">
+                        <span class="text-xs text-red-800 font-semibold block">🎁 Obsequios Disponibles</span>
+                        <span class="text-lg font-bold text-red-700" id="promoter-gifts-counter">-- / --</span>
+                    </div>
                 </div>
 
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
@@ -112,11 +121,20 @@
                             </div>
                         </div>
 
+                        <!-- Promotora Responsable -->
+                        <div>
+                            <label for="promoter-select" class="block text-sm font-medium text-slate-700">Promotora Responsable</label>
+                            <select id="promoter-select" required class="mt-1 block w-full pl-3 pr-10 py-2.5 text-base border-slate-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md border bg-slate-50">
+                                <option value="">Selecciona tu nombre...</option>
+                                <!-- Injected by JS -->
+                            </select>
+                        </div>
+
                         <!-- Punto de Venta -->
                         <div>
                             <label for="pos-select" class="block text-sm font-medium text-slate-700">Punto de Venta (PDV)</label>
-                            <select id="pos-select" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-slate-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md border bg-slate-50">
-                                <option value="">Selecciona un PDV...</option>
+                            <select id="pos-select" required class="mt-1 block w-full pl-3 pr-10 py-2.5 text-base border-slate-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md border bg-slate-50">
+                                <option value="">Selecciona el PDV...</option>
                                 <!-- Injected by JS -->
                             </select>
                         </div>
@@ -125,8 +143,8 @@
                         <div>
                             <label for="product-select" class="block text-sm font-medium text-slate-700">Producto Eucerin</label>
                             <div class="mt-1 relative">
-                                <select id="product-select" required onchange="updateStockDisplay()" class="block w-full pl-3 pr-10 py-2 text-base border-slate-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md border bg-slate-50">
-                                    <option value="">Selecciona un producto...</option>
+                                <select id="product-select" required onchange="updateStockDisplay()" class="block w-full pl-3 pr-10 py-2.5 text-base border-slate-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md border bg-slate-50">
+                                    <option value="">Selecciona el producto vendido...</option>
                                     <!-- Injected by JS -->
                                 </select>
                             </div>
@@ -139,10 +157,23 @@
                             <input type="number" id="quantity-input" required min="1" class="mt-1 block w-full pl-3 pr-3 py-2 border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm bg-slate-50">
                         </div>
 
+                        <!-- Regalo / Obsequio POP -->
+                        <div class="relative flex items-start bg-slate-50 p-4 rounded-lg border border-slate-200">
+                            <div class="flex items-center h-5">
+                                <input id="gift-checkbox" type="checkbox" class="focus:ring-red-500 h-5 w-5 text-red-600 border-slate-300 rounded">
+                            </div>
+                            <div class="ml-3 text-sm">
+                                <label for="gift-checkbox" class="font-semibold text-slate-800 flex items-center">
+                                    🎁 ¿Se entregó Obsequio de la Marca?
+                                </label>
+                                <p class="text-slate-500 text-xs mt-0.5">Activa esta casilla únicamente si le entregaste un regalo POP o miniproducto al cliente.</p>
+                            </div>
+                        </div>
+
                         <!-- Submit -->
                         <div class="pt-2">
-                            <button type="submit" id="btn-submit-sale" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-700 hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors">
-                                Registrar Venta 📤
+                            <button type="submit" id="btn-submit-sale" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-semibold text-white bg-red-700 hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors">
+                                Registrar Venta y Obsequio 📤
                             </button>
                         </div>
                     </form>
@@ -150,7 +181,7 @@
                 
                 <div id="system-info-box" class="mt-8 bg-blue-50 border border-blue-100 rounded-lg p-4">
                     <h3 class="text-sm font-semibold text-blue-800 mb-1">ℹ️ Información del Sistema</h3>
-                    <p class="text-xs text-blue-600" id="system-info-text">Este formulario simula la conexión a una base de datos central. Al procesar la venta, el inventario se descuenta y los gráficos del consolidado se actualizan en tiempo real.</p>
+                    <p class="text-xs text-blue-600" id="system-info-text">Este formulario simula la conexión a una base de datos central. Al procesar la venta, el inventario de productos y obsequios se actualizan en tiempo real.</p>
                 </div>
             </div>
         </div>
@@ -161,7 +192,7 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-800">Consolidado de Ventas</h1>
-                    <p class="text-slate-500 mt-1">Monitoreo en tiempo real del rendimiento de ventas por producto y punto de venta.</p>
+                    <p class="text-slate-500 mt-1">Monitoreo en tiempo real del rendimiento de ventas por producto, promotoras e inventario de obsequios.</p>
                 </div>
                 <!-- Sincronizar manual si estamos conectados a Sheets -->
                 <button onclick="syncDataFromSheets()" id="btn-sync" class="hidden mt-3 sm:mt-0 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-sm font-semibold shadow-sm transition-all">
@@ -170,18 +201,22 @@
             </div>
 
             <!-- KPIs -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 lg:gap-6">
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                     <dt class="text-sm font-medium text-slate-500 truncate">Ventas Totales ($)</dt>
-                    <dd class="mt-1 text-3xl font-semibold text-slate-900" id="kpi-revenue">$0</dd>
+                    <dd class="mt-1 text-2xl font-bold text-slate-900" id="kpi-revenue">$0</dd>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                     <dt class="text-sm font-medium text-slate-500 truncate">Unidades Vendidas</dt>
-                    <dd class="mt-1 text-3xl font-semibold text-slate-900" id="kpi-units">0</dd>
+                    <dd class="mt-1 text-2xl font-bold text-slate-900" id="kpi-units">0</dd>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <dt class="text-sm font-medium text-slate-500 truncate">Obsequios Entregados</dt>
+                    <dd class="mt-1 text-2xl font-bold text-red-700" id="kpi-gifts-given">0 / 50</dd>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                     <dt class="text-sm font-medium text-slate-500 truncate">PDV con Mayor Venta</dt>
-                    <dd class="mt-1 text-xl font-semibold text-red-700 mt-2" id="kpi-top-pos">-</dd>
+                    <dd class="mt-1 text-xl font-bold text-slate-900 truncate" id="kpi-top-pos">-</dd>
                 </div>
             </div>
 
@@ -214,8 +249,10 @@
                         <thead class="bg-slate-50">
                             <tr>
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Fecha / Hora</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Promotora</th>
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Punto de Venta</th>
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Producto</th>
+                                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Regalo</th>
                                 <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Cant.</th>
                                 <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Total Venta</th>
                             </tr>
@@ -223,7 +260,7 @@
                         <tbody id="transaction-table-body" class="bg-white divide-y divide-slate-200 text-sm">
                             <!-- Injected by JS -->
                             <tr>
-                                <td colspan="5" class="px-6 py-8 text-center text-slate-500 italic">No hay ventas registradas aún.</td>
+                                <td colspan="7" class="px-6 py-8 text-center text-slate-500 italic">No hay ventas registradas aún.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -273,33 +310,46 @@
     </main>
 
     <script>
-        // --- 1. STATE & DATA MANAGEMENT ---
-        
-        // ⚠️ COLOCA AQUÍ TU URL DE GOOGLE APPS SCRIPT:
-        // De esta forma, las promotoras no tendrán que configurar la conexión manualmente en su celular.
-        const DEFAULT_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbx_9c4G-ONDUux5XOe-dBZdMMdyyUQQRFlh99dy2WvwOZE2tYSEL2J_PdeleUG9slTa/exec"; 
+    // --- 1. STATE & DATA MANAGEMENT ---
+    
+    // ⚠️ COLOCA AQUÍ TU URL DE GOOGLE APPS SCRIPT:
+    const DEFAULT_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzkw_wrlKM34sICgR_hO5bnFroC68Oao4AFhODq_EHPYzuE4iCurOkkwmz7-BMrLJ_Q/exec"; 
 
-        // Default Mock Database (Used in Local Simulation Mode)
-        const pointsOfSale = [
-            "Farmatodo - Zona Norte",
-            "Cruz Verde - Centro",
-            "Locatel - Calle 100",
-            "Cutis - C.C. Andino",
-            "Punto Farma - Sur"
-        ];
+    // Default Mock Database
+    const pointsOfSale = [
+        "Farmatodo - Zona Norte",
+        "Cruz Verde - Centro",
+        "Locatel - Calle 100",
+        "Cutis - C.C. Andino",
+        "Punto Farma - Sur"
+    ];
 
-        let products = [
-            { id: "p1", name: "Hyaluron-Filler 3x Effect Día", price: 145000, initialStock: 50 },
+    // Cambiado a 'let' para permitir que se actualice dinámicamente desde Google Sheets
+    let promotoras = [
+        "María Camila Restrepo",
+        "Laura Sofía Gómez",
+        "Diana Marcela Rojas",
+        "Carolina Martínez",
+        "Andrea Patiño"
+    ];
+
+    let products = [
+        { id: "p1", name: "Hyaluron-Filler 3x Effect Día", price: 145000, initialStock: 50 },
             { id: "p2", name: "Sun Gel-Cream Oil Control FPS 50", price: 110000, initialStock: 30 },
             { id: "p3", name: "pH5 Loción Hidratante", price: 85000, initialStock: 100 },
             { id: "p4", name: "Anti-Pigment Dual Serum", price: 175000, initialStock: 25 },
             { id: "p5", name: "DermoPure Gel Limpiador", price: 95000, initialStock: 40 }
         ];
 
+        // Gifts Pool Parameters
+        let totalGiftsStock = 50; // Total gift allocations in local simulation
+        let giftsGivenCount = 0;
+
         // Current Application State
         let currentStock = {};
         let transactions = [];
-        let sheetsApiUrl = ""; // Dynamic URL for Google Sheets Database
+        let sheetsApiUrl = ""; 
+        let isPromoterMode = false; // Restricted View Flag
         
         // Chart Instances
         let chartProduct = null;
@@ -307,9 +357,20 @@
 
         // Initialize State
         function initApp() {
-            // Load saved connection, fallback to hardcoded default URL
+            // Check restricted URL mode (?mode=promotora)
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('mode') === 'promotora') {
+                isPromoterMode = true;
+                // Hide Tab Bar
+                document.getElementById('navigation-tabs-container').classList.add('hidden');
+                document.getElementById('db-status-badge').classList.add('hidden');
+                document.getElementById('user-profile-badge').className = "text-xs font-semibold text-red-700 bg-red-100 px-3 py-1.5 rounded-full";
+                document.getElementById('user-profile-badge').innerText = "👤 Rol: Promotora (Solo Registro)";
+                switchTab('registro');
+            }
+
+            // Load saved connection
             let savedUrl = localStorage.getItem('eucerin_sheets_url');
-            
             if (!savedUrl && DEFAULT_SHEETS_API_URL !== "TU_URL_DE_APPS_SCRIPT_AQUI") {
                 savedUrl = DEFAULT_SHEETS_API_URL;
             }
@@ -318,30 +379,32 @@
                 sheetsApiUrl = savedUrl;
                 document.getElementById('sheets-url-input').value = savedUrl;
                 setDbStatus(true);
-                syncDataFromSheets(); // Fetch real products and transactions
+                syncDataFromSheets();
             } else {
                 setDbStatus(false);
                 resetLocalData();
             }
         }
 
-        // Reset state to mock parameters
         function resetLocalData() {
             currentStock = {};
             products.forEach(p => {
                 currentStock[p.id] = p.initialStock;
             });
             transactions = [];
+            giftsGivenCount = 0;
             populateSelects();
             initCharts();
             updateDashboard();
+            updateGiftCounters();
         }
 
-        // Set Connection Banner Status
         function setDbStatus(isConnected) {
             const badge = document.getElementById('db-status-badge');
             const infoText = document.getElementById('system-info-text');
             const syncBtn = document.getElementById('btn-sync');
+
+            if (isPromoterMode) return; // Hide badges and controls in promoter mode
 
             if (isConnected) {
                 badge.className = "text-xs font-semibold px-3 py-1.5 rounded-full bg-green-100 text-green-800";
@@ -360,6 +423,8 @@
         // --- 2. UI INTERACTION & TABS ---
 
         function switchTab(tabId) {
+            if (isPromoterMode && tabId !== 'registro') return; // Absolute block for promoter security
+
             const btnReg = document.getElementById('tab-registro');
             const btnCons = document.getElementById('tab-consolidado');
             const btnConf = document.getElementById('tab-configuracion');
@@ -368,7 +433,6 @@
             const viewCons = document.getElementById('view-consolidado');
             const viewConf = document.getElementById('view-configuracion');
 
-            // Reset classes
             [btnReg, btnCons, btnConf].forEach(btn => btn.className = "tab-inactive whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors");
             [viewReg, viewCons, viewConf].forEach(view => view.classList.add('hidden'));
 
@@ -388,10 +452,11 @@
         function populateSelects() {
             const posSelect = document.getElementById('pos-select');
             const prodSelect = document.getElementById('product-select');
+            const promoterSelect = document.getElementById('promoter-select');
 
-            // Clear existing except placeholder
-            posSelect.innerHTML = '<option value="">Selecciona un PDV...</option>';
-            prodSelect.innerHTML = '<option value="">Selecciona un producto...</option>';
+            posSelect.innerHTML = '<option value="">Selecciona el PDV...</option>';
+            prodSelect.innerHTML = '<option value="">Selecciona el producto vendido...</option>';
+            promoterSelect.innerHTML = '<option value="">Selecciona tu nombre...</option>';
 
             pointsOfSale.forEach(pos => {
                 const option = document.createElement('option');
@@ -406,6 +471,13 @@
                 option.text = prod.name + ` ($${prod.price.toLocaleString()})`;
                 prodSelect.appendChild(option);
             });
+
+            promotoras.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p;
+                option.text = p;
+                promoterSelect.appendChild(option);
+            });
         }
 
         function updateStockDisplay() {
@@ -419,6 +491,14 @@
             } else {
                 display.innerText = "Stock disponible: --";
                 display.className = "mt-1 text-xs text-slate-500";
+            }
+        }
+
+        function updateGiftCounters() {
+            const left = totalGiftsStock - giftsGivenCount;
+            const counterLabel = document.getElementById('promoter-gifts-counter');
+            if (counterLabel) {
+                counterLabel.innerText = `${left} / ${totalGiftsStock}`;
             }
         }
 
@@ -442,7 +522,6 @@
                 icon.innerText = "✅";
             }
             
-            // Scroll dynamically to alert
             container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
@@ -459,7 +538,7 @@
             localStorage.setItem('eucerin_sheets_url', urlInput);
             setDbStatus(true);
             
-            showAlert('success', 'Conexión de base de datos guardada. Sincronizando inventario...');
+            showAlert('success', 'Conexión de base de datos guardada. Sincronizando datos...');
             syncDataFromSheets();
         }
 
@@ -473,68 +552,95 @@
         }
 
         // Fetching Database information via GET API
-        async function syncDataFromSheets() {
-            if (!sheetsApiUrl) return;
+    async function syncDataFromSheets() {
+        if (!sheetsApiUrl) return;
 
-            const syncBtn = document.getElementById('btn-sync');
-            const originalText = syncBtn.innerText;
+        const syncBtn = document.getElementById('btn-sync');
+        const originalText = syncBtn ? syncBtn.innerText : "Sincronizando";
+        
+        if (syncBtn) {
             syncBtn.innerText = "⏳ Sincronizando...";
             syncBtn.disabled = true;
+        }
 
-            try {
-                const response = await fetch(sheetsApiUrl);
-                const data = await response.json();
+        try {
+            const response = await fetch(sheetsApiUrl);
+            const data = await response.json();
 
-                if (data.success) {
-                    // Update Products list and Local stocks
-                    products = data.products;
-                    currentStock = {};
-                    products.forEach(p => {
-                        currentStock[p.id] = p.stock;
-                    });
+            if (data.success) {
+                // Update Products and local stocks
+                products = data.products;
+                currentStock = {};
+                products.forEach(p => {
+                    currentStock[p.id] = p.stock;
+                });
 
-                    // Update Transactions (parse string dates to Date objects safely)
+                // Actualizar la lista de promotoras en vivo desde Google Sheets si la pestaña existe
+                if (data.promoters && data.promoters.length > 0) {
+                    promotoras = data.promoters;
+                }
+
+                // Update total gifts and calculated gifts from Sheets
+                totalGiftsStock = data.totalGiftsAllocated || 50;
+
+                    // Update Transactions
                     transactions = data.transactions.map(t => ({
                         ...t,
                         date: new Date(t.date)
                     }));
 
+                    // Calculate gifts given
+                    giftsGivenCount = transactions.filter(t => t.gift === "Sí" || t.gift === true).length;
+
                     populateSelects();
                     updateStockDisplay();
-                    initCharts();
-                    updateDashboard();
+                    updateGiftCounters();
+                    if (!isPromoterMode) {
+                        initCharts();
+                        updateDashboard();
+                    }
 
-                    showAlert('success', '✅ Datos de inventario y ventas sincronizados con Google Sheets con éxito.');
+                    showAlert('success', '✅ Datos sincronizados con Google Sheets con éxito.');
                 } else {
                     showAlert('error', 'Error al sincronizar datos: ' + data.message);
                 }
             } catch (err) {
-                showAlert('error', 'No se pudo conectar con el servidor de Google Sheets. Verifica la URL de conexión y los permisos.');
+                showAlert('error', 'No se pudo conectar con el servidor de Google Sheets. Verifica los permisos.');
                 console.error(err);
             } finally {
-                syncBtn.innerText = originalText;
-                syncBtn.disabled = false;
+                if (syncBtn) {
+                    syncBtn.innerText = originalText;
+                    syncBtn.disabled = false;
+                }
             }
         }
 
-        // Form Submission Logic (Dual Mode)
+        // Form Submission Logic
         document.getElementById('sales-form').addEventListener('submit', async function(e) {
             e.preventDefault();
             
+            const promoter = document.getElementById('promoter-select').value;
             const pos = document.getElementById('pos-select').value;
             const prodId = document.getElementById('product-select').value;
             const qty = parseInt(document.getElementById('quantity-input').value);
+            const giftGiven = document.getElementById('gift-checkbox').checked;
 
-            // Validation
-            if (!pos || !prodId || isNaN(qty) || qty <= 0) {
+            // Basic Form Validations
+            if (!promoter || !pos || !prodId || isNaN(qty) || qty <= 0) {
                 showAlert('error', 'Por favor completa todos los campos correctamente.');
                 return;
             }
 
-            // Local validation block (Pre-flight)
+            // Product Stock validation
             const availableStock = currentStock[prodId];
             if (qty > availableStock) {
                 showAlert('error', `Stock insuficiente. Solo quedan ${availableStock} unidades.`);
+                return;
+            }
+
+            // Gift validation
+            if (giftGiven && (giftsGivenCount >= totalGiftsStock)) {
+                showAlert('error', 'No quedan obsequios disponibles en inventario para entregar.');
                 return;
             }
 
@@ -547,63 +653,72 @@
             btnSubmit.disabled = true;
 
             if (sheetsApiUrl) {
-                // REAL MODE: Send POST write Request to Google Apps Script Database
                 try {
-                    const response = await fetch(sheetsApiUrl, {
+                    await fetch(sheetsApiUrl, {
                         method: 'POST',
-                        mode: 'no-cors', // To bypass CORS pre-flights in Google Web Apps
+                        mode: 'no-cors',
                         headers: {
-                            'Content-Type': 'text/plain' // Must use text/plain for no-cors triggers
+                            'Content-Type': 'text/plain'
                         },
                         body: JSON.stringify({
+                            promoter: promoter,
                             pos: pos,
                             productId: prodId,
-                            qty: qty
+                            qty: qty,
+                            gift: giftGiven ? "Sí" : "No"
                         })
                     });
 
-                    // Since 'no-cors' mode returns an opaque response, we update locally immediately
-                    // after dispatching, and fetch an active sync to ensure database parity.
+                    // Update locally for instantaneous interface feedback
                     currentStock[prodId] -= qty;
+                    if (giftGiven) giftsGivenCount++;
+
                     transactions.unshift({
                         date: timestamp,
+                        promoter: promoter,
                         pos: pos,
                         productId: prodId,
                         productName: productInfo.name,
+                        gift: giftGiven ? "Sí" : "No",
                         qty: qty,
                         total: totalSale
                     });
 
                     this.reset();
                     updateStockDisplay();
-                    showAlert('success', '¡Venta enviada! Guardada con éxito en Google Sheets centralizado.');
+                    updateGiftCounters();
+                    showAlert('success', '¡Venta registrada! Datos enviados exitosamente en vivo.');
                     
-                    // Run a silent background refresh to fetch absolute stocks
+                    // Trigger dynamic re-sync in background to pull final figures
                     setTimeout(syncDataFromSheets, 1500);
 
                 } catch (error) {
-                    showAlert('error', 'Error crítico de conexión al enviar venta: ' + error.toString());
+                    showAlert('error', 'Error de conexión: ' + error.toString());
                 } finally {
-                    btnSubmit.innerText = "Registrar Venta 📤";
+                    btnSubmit.innerText = "Registrar Venta y Obsequio 📤";
                     btnSubmit.disabled = false;
                 }
             } else {
-                // SIMULATION MODE (No Google Sheets Connected)
+                // LOCAL SIMULATION
                 currentStock[prodId] -= qty;
+                if (giftGiven) giftsGivenCount++;
 
                 transactions.unshift({
                     date: timestamp,
+                    promoter: promoter,
                     pos: pos,
                     productId: prodId,
                     productName: productInfo.name,
+                    gift: giftGiven ? "Sí" : "No",
                     qty: qty,
                     total: totalSale
                 });
 
                 this.reset();
                 updateStockDisplay();
+                updateGiftCounters();
                 showAlert('success', 'Venta registrada exitosamente. Base de datos local actualizada.');
-                btnSubmit.innerText = "Registrar Venta 📤";
+                btnSubmit.innerText = "Registrar Venta y Obsequio 📤";
                 btnSubmit.disabled = false;
             }
         });
@@ -611,14 +726,14 @@
         // --- 4. DASHBOARD & DATA VISUALIZATION ---
 
         function initCharts() {
-            // Colors matching Eucerin Brand Guidelines
-            const colorRed = 'rgba(185, 28, 28, 0.8)'; // red-700
-            const colorLightRed = 'rgba(239, 68, 68, 0.8)'; // red-500
-            const colorSlate = 'rgba(100, 116, 139, 0.8)'; // slate-500
-            const colorBlue = 'rgba(30, 64, 175, 0.8)'; // blue-800
-            const colorLightBlue = 'rgba(96, 165, 250, 0.8)'; // blue-400
+            if (isPromoterMode) return; // Save memory in restricted view
 
-            // Destroy existing chart instances before rebuilding
+            const colorRed = 'rgba(185, 28, 28, 0.8)';
+            const colorLightRed = 'rgba(239, 68, 68, 0.8)';
+            const colorSlate = 'rgba(100, 116, 139, 0.8)';
+            const colorBlue = 'rgba(30, 64, 175, 0.8)';
+            const colorLightBlue = 'rgba(96, 165, 250, 0.8)';
+
             if (chartProduct) chartProduct.destroy();
             if (chartPOS) chartPOS.destroy();
 
@@ -668,11 +783,12 @@
         }
 
         function updateDashboard() {
-            if (!chartProduct || !chartPOS) return;
+            if (isPromoterMode) return;
 
             // Calculate Aggregates
             let totalRevenue = 0;
             let totalUnits = 0;
+            let totalGifts = 0;
             
             let salesByProduct = {};
             products.forEach(p => salesByProduct[p.id] = 0);
@@ -683,11 +799,14 @@
             transactions.forEach(t => {
                 totalRevenue += t.total;
                 totalUnits += t.qty;
+                if (t.gift === "Sí" || t.gift === true) {
+                    totalGifts++;
+                }
                 if (salesByProduct[t.productId] !== undefined) {
                     salesByProduct[t.productId] += t.qty;
                 }
                 if (salesByPOS[t.pos] !== undefined) {
-                    salesByPOS[t.pos] += t.total; // Track revenue performance
+                    salesByPOS[t.pos] += t.total;
                 }
             });
 
@@ -701,45 +820,54 @@
                 }
             }
 
-            // Update KPIs in DOM
+            // Update KPIs
             document.getElementById('kpi-revenue').innerText = `$${totalRevenue.toLocaleString()}`;
             document.getElementById('kpi-units').innerText = totalUnits;
+            document.getElementById('kpi-gifts-given').innerText = `${totalGifts} / ${totalGiftsStock}`;
             document.getElementById('kpi-top-pos').innerText = topPOS;
 
             // Update Charts
-            chartProduct.data.datasets[0].data = products.map(p => salesByProduct[p.id]);
-            chartProduct.update();
+            if (chartProduct) {
+                chartProduct.data.datasets[0].data = products.map(p => salesByProduct[p.id]);
+                chartProduct.update();
+            }
 
-            chartPOS.data.datasets[0].data = pointsOfSale.map(p => salesByPOS[p]);
-            chartPOS.update();
+            if (chartPOS) {
+                chartPOS.data.datasets[0].data = pointsOfSale.map(p => salesByPOS[p]);
+                chartPOS.update();
+            }
 
             // Update Transaction Logs Table
             const tbody = document.getElementById('transaction-table-body');
-            tbody.innerHTML = ''; // Clear table
+            tbody.innerHTML = '';
 
             if (transactions.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500 italic">No hay ventas registradas aún.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500 italic">No hay ventas registradas aún.</td></tr>`;
             } else {
-                // Show maximum of 10 recent transactions
                 const displayTx = transactions.slice(0, 10);
                 displayTx.forEach(t => {
                     const row = document.createElement('tr');
                     const timeString = t.date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
                     const dateString = t.date.toLocaleDateString([], {day: 'numeric', month: 'short'});
                     
+                    const giftBadge = (t.gift === "Sí" || t.gift === true) 
+                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">🎁 Sí</span>`
+                        : `<span class="text-xs text-slate-400">No</span>`;
+
                     row.innerHTML = `
                         <td class="px-6 py-4 whitespace-nowrap text-slate-500">${dateString} ${timeString}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-slate-900 font-medium">${t.pos}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-slate-900 font-semibold">${t.promoter || 'Sin Asignar'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-slate-700">${t.pos}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-slate-500">${t.productName}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-slate-900">${t.qty}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-green-700 font-medium">$${t.total.toLocaleString()}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right">${giftBadge}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-slate-900 font-semibold">${t.qty}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-green-700 font-bold">$${t.total.toLocaleString()}</td>
                     `;
                     tbody.appendChild(row);
                 });
             }
         }
 
-        // Execute application boot
         window.onload = initApp;
 
     </script>
